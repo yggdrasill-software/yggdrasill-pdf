@@ -14,6 +14,9 @@ One file, no installation: `YggdrasillPDF.exe`.
   <img src="screenshots/reader-light.png" width="49%" alt="Yggdrasill PDF reader with table of contents, light mode">
   <img src="screenshots/reader-dark.png" width="49%" alt="Yggdrasill PDF reader with bookmarks, dark mode">
 </p>
+<p align="center">
+  <img src="screenshots/reader-search.png" width="70%" alt="Searching the text in the Yggdrasill PDF reader, matches highlighted in yellow">
+</p>
 
 ## Features
 
@@ -25,6 +28,7 @@ One file, no installation: `YggdrasillPDF.exe`.
 - **Built-in PDF reader** with zoom and page browsing (can be set as your PDF viewer in Windows)
   - side panel with the **chapters** (from the PDF's table of contents, or found in the text when the PDF has none) and **page thumbnails**
   - **go to page** by typing the page number
+  - **search the text** (Ctrl+F): jump between matches, highlighted in yellow
   - **bookmarks**, and every PDF opens where you left off
   - **print** with Windows' normal print window, and **share** (Windows' share window for email, Teams and more, or copy the file)
   - your own **PDF libraries** (for example Accounts, Books, Work) to find your PDFs again quickly
@@ -92,8 +96,8 @@ We prefer to be open about what the program can't do (yet):
 - **Windows SmartScreen warning.** The program is not digitally signed, so Windows may say
   "Windows protected your PC" the first time. Click **More info → Run anyway**.
   We are looking into code signing, which would remove the warning.
-- **The reader can't search text or fill in forms.** It uses the PDF engine built into Windows,
-  which doesn't support this. We'd like to add text search, but have not decided how yet.
+- **The reader can't fill in forms.** It uses the PDF engine built into Windows, which doesn't support this.
+- **Scanned pages can't be searched.** Text search only finds real text; a scanned page is just a picture.
 - **No print preview.** Windows' classic print window doesn't offer one for desktop programs.
   Pages are printed as they look in the reader.
 - **Only JPG and PNG** can be turned into PDF.
@@ -109,7 +113,6 @@ Yggdrasill PDF is made by one independent developer, so we keep the plans modest
 dates. Things we are considering:
 
 - Fixing bugs reported by users (always first).
-- Text search in the reader.
 - More image formats (such as HEIC from iPhone).
 - Code signing, so Windows stops warning.
 - Possibly EPUB books in the reader.

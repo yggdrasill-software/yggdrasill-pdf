@@ -62,6 +62,10 @@ func ReadTextLines(path string) (pages [][]textLine, err error) {
 }
 
 func pageLines(ctx *model.Context, p int, cache map[string]*pdfFont) (lines []textLine) {
+	return pageLinesSink(ctx, p, cache, nil)
+}
+
+func pageLinesSink(ctx *model.Context, p int, cache map[string]*pdfFont, sink *glyphSink) (lines []textLine) {
 	defer func() {
 		if recover() != nil {
 			lines = nil // en rar side skal bare hoppes over
@@ -86,7 +90,7 @@ func pageLines(ctx *model.Context, p int, cache map[string]*pdfFont) (lines []te
 	if res == nil && inh != nil {
 		res = inh.Resources
 	}
-	return runContentX(content, resFonts(ctx, res, cache), xobjResolver(ctx, res, cache))
+	return runContentSink(content, resFonts(ctx, res, cache), xobjResolver(ctx, res, cache), sink)
 }
 
 // resFonts gir skriftene i et Resources-oppslag (med felles hurtigbuffer).
@@ -322,6 +326,17 @@ func (f *pdfFont) loadWidths(ctx *model.Context, d types.Dict) {
 // (i tusendeler av skriftstørrelsen).
 func (f *pdfFont) decode(b []byte) (string, float64) {
 	var sb strings.Builder
+	width := 0.0
+	f.each(b, func(s string, w float64) {
+		sb.WriteString(s)
+		width += w
+	})
+	return sb.String(), width
+}
+
+// each går gjennom kodene ett tegn om gangen: teksten tegnet gir ("" hvis ukjent)
+// og bredden (i tusendeler av skriftstørrelsen).
+func (f *pdfFont) each(b []byte, fn func(s string, w float64)) {
 	if f == nil {
 		f = &pdfFont{enc: winAnsi, dw: 500}
 	}
@@ -329,30 +344,26 @@ func (f *pdfFont) decode(b []byte) (string, float64) {
 	if f.twoByte {
 		step = 2
 	}
-	width := 0.0
 	for i := 0; i+step <= len(b); i += step {
 		code := uint32(b[i])
 		if step == 2 {
 			code = code<<8 | uint32(b[i+1])
 		}
-		if w, ok := f.widths[code]; ok {
-			width += w
-		} else {
-			width += f.dw
+		w, ok := f.widths[code]
+		if !ok {
+			w = f.dw
 		}
+		s := ""
 		if f.toUni != nil {
-			if s, ok := f.toUni[code]; ok {
-				sb.WriteString(s)
-				continue
-			}
+			s = f.toUni[code]
 		}
-		if step == 1 {
+		if s == "" && step == 1 {
 			if r := f.enc[code]; r != 0 {
-				sb.WriteRune(r)
+				s = string(r)
 			}
 		}
+		fn(s, w)
 	}
-	return sb.String(), width
 }
 
 var hexTok = regexp.MustCompile(`<([0-9A-Fa-f\s]*)>|\[|\]`)
@@ -470,10 +481,37 @@ func runContent(b []byte, fonts map[string]*pdfFont) []textLine { return runCont
 
 // runContentX er som runContent, men følger også skjema-objekter («Do»).
 func runContentX(b []byte, fonts map[string]*pdfFont, resolve func(string) (formXObject, bool)) []textLine {
+	return runContentSink(b, fonts, resolve, nil)
+}
+
+// glyphBox er der et tegn står på siden (i PDF-ens koordinater): fra X0 til X1
+// langs grunnlinjen Y, med skrifthøyde H (0 for mellomrom og linjeskift vi legger til).
+type glyphBox struct{ X0, X1, Y, H float64 }
+
+// glyphSink samler hvert tegn med plasseringen (brukes av tekstsøket).
+type glyphSink struct {
+	runes []rune
+	boxes []glyphBox
+}
+
+func (g *glyphSink) add(s string, b glyphBox) {
+	rs := []rune(s)
+	w := (b.X1 - b.X0) / float64(max(1, len(rs)))
+	for i, r := range rs { // flere bokstaver fra ett tegn (f.eks. «ﬁ»): del bredden
+		g.runes = append(g.runes, r)
+		g.boxes = append(g.boxes, glyphBox{b.X0 + float64(i)*w, b.X0 + float64(i+1)*w, b.Y, b.H})
+	}
+}
+
+// runContentSink er runContentX, og legger i tillegg hvert tegn med plassering i sink (hvis ikke nil).
+func runContentSink(b []byte, fonts map[string]*pdfFont, resolve func(string) (formXObject, bool), sink *glyphSink) []textLine {
 	var lines []textLine
 	var cur strings.Builder
 	curY, curSize, endX := math.NaN(), 0.0, 0.0
 	flush := func() {
+		if sink != nil && cur.Len() > 0 {
+			sink.add("\n", glyphBox{X0: endX, X1: endX, Y: curY})
+		}
 		if t := strings.Join(strings.Fields(cur.String()), " "); t != "" {
 			lines = append(lines, textLine{Text: t, Size: math.Round(curSize*10) / 10})
 		}
@@ -503,6 +541,19 @@ func runContentX(b []byte, fonts map[string]*pdfFont, resolve func(string) (form
 			curY = y
 		} else if x > endX+0.15*eff && cur.Len() > 0 {
 			cur.WriteByte(' ') // et tydelig hopp bortover = mellomrom mellom ord
+			if sink != nil {
+				sink.add(" ", glyphBox{X0: endX, X1: x, Y: y})
+			}
+		}
+		if sink != nil {
+			m := tm
+			font.each(s, func(ct string, cw float64) {
+				x0 := m.mul(ctm)[4]
+				m = matrix{1, 0, 0, 1, cw / 1000 * size, 0}.mul(m)
+				if ct != "" {
+					sink.add(ct, glyphBox{X0: x0, X1: m.mul(ctm)[4], Y: y, H: eff})
+				}
+			})
 		}
 		cur.WriteString(t)
 		curSize = math.Max(curSize, eff)
@@ -582,6 +633,9 @@ func runContentX(b []byte, fonts map[string]*pdfFont, resolve func(string) (form
 						case 'n':
 							if a.num < -150 { // stor avstand = mellomrom mellom ord
 								cur.WriteByte(' ')
+								if sink != nil {
+									sink.add(" ", glyphBox{X0: endX, X1: endX, Y: curY})
+								}
 							}
 							tm = matrix{1, 0, 0, 1, -a.num / 1000 * size, 0}.mul(tm)
 						}

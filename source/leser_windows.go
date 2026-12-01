@@ -165,6 +165,7 @@ func createViewer() {
 	viewer.page = windows.HWND(pg)
 
 	createPanel(viewer.hwnd, inst)
+	findCreate(viewer.hwnd, inst)
 	pDragAcceptFiles.Call(h, 1)
 	viewerApplyLanguage()
 	viewerApplyTheme()
@@ -187,6 +188,7 @@ func viewerApplyLanguage() {
 	setText(viewer.btns[4], "+")
 	setText(viewer.btns[5], fitLabel())
 	panelApplyLanguage()
+	findApplyLanguage()
 	viewerUpdateLabels()
 	viewerLayout() // knappebreddene følger teksten på det nye språket
 	pInvalidateRect.Call(uintptr(viewer.page), 0, 0)
@@ -243,6 +245,7 @@ func viewerUpdateLabels() {
 		pEnableWindow.Call(uintptr(viewer.btns[i]), v)
 	}
 	updatePageEdit()
+	findEnable()
 }
 
 func viewerLayout() {
@@ -273,7 +276,8 @@ func viewerLayout() {
 	x += s(66) + g
 	place(viewer.btns[4], s(46))                          // +
 	place(viewer.btns[5], fitBtn(viewer.btns[5], s(170))) // Tilpass ▾ (hele siden / full bredde)
-	top := y + bh + m
+	place(find.btn, s(52))                                // 🔍 søk i teksten
+	top := findLayout(y+bh+m, r.Right)
 	pw := panelLayout(top, r.Bottom)
 	move(viewer.page, pw, top, r.Right-pw, r.Bottom-top)
 }
@@ -313,6 +317,7 @@ func viewerLoad(path string) {
 	viewer.img, viewer.pages, viewer.cur = nil, 0, 0
 	viewer.path = path
 	viewer.mode = FitPage
+	findDocChanged()
 	viewerUpdateLabels()
 	pInvalidateRect.Call(uintptr(viewer.page), 0, 0)
 	// Passordbeskyttet? Spør først (passordet ligger bare i minnet).
@@ -348,6 +353,7 @@ func viewerLoad(path string) {
 			}
 			viewer.pages = pages
 			panelDocLoaded(path, pages)
+			findDocLoaded()
 			viewerShowPage(startPage(path, pages)) // der du slapp sist (eller bokmerket du valgte)
 		})
 	})
@@ -429,6 +435,7 @@ func viewerRender() {
 				viewer.scrollToEnd = false
 			}
 			viewerUpdateScroll()
+			findPageRendered()
 			viewerUpdateLabels()
 			pInvalidateRect.Call(uintptr(viewer.page), 0, 0)
 		})
@@ -490,7 +497,7 @@ func viewerProc(h windows.HWND, msg uint32, wp, lp uintptr) uintptr {
 		return 0
 	case wmGetMinMaxInfo:
 		mmi := (*minMaxInfo)(unsafe.Pointer(lp))
-		mmi.MinTrackSize = point{s(1150), s(520)}
+		mmi.MinTrackSize = point{s(1210), s(520)}
 		return 0
 	case wmDrawItem:
 		di := (*drawItem)(unsafe.Pointer(lp))
@@ -520,6 +527,9 @@ func viewerProc(h windows.HWND, msg uint32, wp, lp uintptr) uintptr {
 	case wmSetCursor:
 		trackHover(windows.HWND(wp))
 	case wmCommand:
+		if findCommand(int(wp&0xFFFF), int(wp>>16&0xFFFF)) {
+			return 0
+		}
 		if panelCommand(int(wp&0xFFFF), int(wp>>16&0xFFFF)) {
 			return 0
 		}
@@ -569,6 +579,7 @@ func viewerProc(h windows.HWND, msg uint32, wp, lp uintptr) uintptr {
 		marksFlush()
 		viewer.hwnd, viewer.page, viewer.btns = 0, 0, nil
 		panelDestroyed()
+		findDestroyed()
 		viewer.gen++
 		viewer.img, viewer.pages, viewer.path = nil, 0, ""
 		onEngine(func() { viewer.doc.Close(); viewer.doc = nil })
@@ -651,6 +662,10 @@ func pageProc(h windows.HWND, msg uint32, wp, lp uintptr) uintptr {
 		return 0
 	case wmKeyDown:
 		ctrl := func() bool { r, _, _ := pGetKeyState.Call(0x11); return int16(r) < 0 }
+		shift := func() bool { r, _, _ := pGetKeyState.Call(0x10); return int16(r) < 0 }
+		if findKey(wp, ctrl(), shift()) {
+			return 0
+		}
 		switch wp {
 		case 0x22, 0x27, 0x20: // Page Down, høyre pil, mellomrom
 			viewerShowPage(viewer.cur + 1)
@@ -736,6 +751,7 @@ func paintPage(h windows.HWND) {
 		bih.Size = 40
 		pSetDIBitsToDevice.Call(mdc, uintptr(x), uintptr(y), uintptr(viewer.imgW), uintptr(viewer.imgH),
 			0, 0, 0, uintptr(viewer.imgH), uintptr(unsafe.Pointer(&viewer.img[0])), uintptr(unsafe.Pointer(&bih)), 0)
+		findPaint(mdc, x, y)
 	}
 
 	msg := ""

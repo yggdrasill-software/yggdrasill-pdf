@@ -9,6 +9,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
 	"syscall"
 	"time"
@@ -395,6 +396,7 @@ func panelDocLoaded(path string, pages int) {
 				// Ingen innebygd innholdsliste: finn kapitlene i teksten i stedet.
 				items, _ = FindTextChapters(path)
 			}
+			debug.FreeOSMemory() // gi tilbake minnet lesingen brukte underveis
 			viewerPost(func() {
 				if gen != panel.docGen {
 					return
