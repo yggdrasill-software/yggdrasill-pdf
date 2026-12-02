@@ -528,7 +528,7 @@ func layout() {
 	m := s(16)
 	y := s(10)
 	langW := s(200)
-	move(hLang, W-m-langW, y+s(8), langW, s(600)) // plass til alle 18 språkene uten mye rulling
+	move(hLang, W-m-langW, y+s(8), langW, s(600)) // plass til språkene uten rulling
 	move(hLangLbl, W-m-langW-s(130), y+s(12), s(122), s(28))
 	themeW := s(190)
 	move(hTheme, W-m-langW-s(140)-themeW, y+s(6), themeW, s(40))

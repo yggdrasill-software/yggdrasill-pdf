@@ -60,6 +60,38 @@ func TestPdfViewBadFile(t *testing.T) {
 	})
 }
 
+// En PDF som «Sett passord» har laget (PDF 2.0, AES-256 R6), skal leseren
+// kunne vise med riktig passord (P1). Windows' egen motor (Windows.Data.Pdf)
+// kan ikke R6 (0x80048040), så dette går via dekryptering i minnet.
+func TestPdfViewOwnEncryptedR6(t *testing.T) {
+	dir := t.TempDir()
+	in := makePDF(t, dir, "r6", 2)
+	locked := filepath.Join(dir, "r6-locked.pdf")
+	if err := EncryptPDF(in, locked, "Blåbær-123"); err != nil {
+		t.Fatal(err)
+	}
+	onEngineWait(func() {
+		SetPassword(locked, "feil")
+		if v, err := OpenPdfView(locked, "feil"); err == nil {
+			v.Close()
+			t.Error("åpnet med feil passord")
+		}
+		SetPassword(locked, "Blåbær-123")
+		defer SetPassword(locked, "")
+		v, err := OpenPdfView(locked, "Blåbær-123")
+		if err != nil {
+			t.Fatalf("leseren åpnet ikke R6-fila: %v", err)
+		}
+		defer v.Close()
+		if v.Pages != 2 {
+			t.Errorf("fikk %d sider", v.Pages)
+		}
+		if _, err := v.Render(0, 300); err != nil {
+			t.Errorf("tegne: %v", err)
+		}
+	})
+}
+
 // En passordbeskyttet PDF åpnes i Windows' PDF-motor bare med riktig passord.
 func TestPdfViewPassword(t *testing.T) {
 	p := encryptedPDF(t, "hemmelig", "eier123")

@@ -369,8 +369,18 @@ func TestCompressShrinksBigImages(t *testing.T) {
 	if err := api.ValidateFile(context.Background(), out, newConf(), nil); err != nil {
 		t.Errorf("ugyldig PDF etter komprimering: %v", err)
 	}
-	if w := imageWidths(t, out); w[0] != maxSide {
-		t.Errorf("bildet ble ikke skalert ned: bredde %d", w[0])
+	// P4: A4-side ved 150 dpi = 1754 piksler på lengste side.
+	if w := imageWidths(t, out); w[0] != 1754 {
+		t.Errorf("bildet ble ikke skalert ned til 150 dpi på A4: bredde %d", w[0])
+	}
+}
+
+func TestMaxSideFor(t *testing.T) {
+	cases := map[float64]int{0: 1754, 842: 1754, 792: 1650, 1191: 2481, 100: 1000, 100000: 6000}
+	for pt, want := range cases {
+		if got := maxSideFor(pt); got != want {
+			t.Errorf("maxSideFor(%v) = %d, vil ha %d", pt, got, want)
+		}
 	}
 }
 

@@ -74,12 +74,6 @@ func TestPluralForms(t *testing.T) {
 	}{
 		{"nb", 1, "1 side"}, {"nb", 2, "2 sider"},
 		{"en", 1, "1 page"}, {"en", 5, "5 pages"},
-		{"fr", 0, "0 page"}, {"fr", 2, "2 pages"},
-		{"pl", 1, "1 strona"}, {"pl", 3, "3 strony"}, {"pl", 5, "5 stron"}, {"pl", 13, "13 stron"}, {"pl", 22, "22 strony"},
-		{"uk", 1, "1 сторінка"}, {"uk", 4, "4 сторінки"}, {"uk", 11, "11 сторінок"}, {"uk", 21, "21 сторінка"},
-		{"zh", 1, "1 页"}, {"zh", 7, "7 页"},
-		{"ru", 1, "1 страница"}, {"ru", 3, "3 страницы"}, {"ru", 5, "5 страниц"}, {"ru", 21, "21 страница"},
-		{"tr", 1, "1 sayfa"}, {"tr", 5, "5 sayfa"}, {"ja", 2, "2 ページ"}, {"ko", 2, "2페이지"},
 	}
 	for _, c := range cases {
 		if !SetLanguage(c.lang) {
@@ -91,9 +85,10 @@ func TestPluralForms(t *testing.T) {
 	}
 }
 
-// Samme 18 språk som Yggdrasill Zip.
-func TestEighteenLanguages(t *testing.T) {
-	want := []string{"nb", "en", "sv", "da", "fi", "de", "fr", "es", "pt", "it", "nl", "pl", "uk", "zh", "tr", "ru", "ja", "ko"}
+// Bare norsk og engelsk (Tor 2026-12-02), som i Yggdrasill Zip. Flere språk
+// legges til når noen ber om dem.
+func TestLanguages(t *testing.T) {
+	want := []string{"nb", "en"}
 	if len(languages) != len(want) {
 		t.Fatalf("%d språk, ville ha %d", len(languages), len(want))
 	}
@@ -112,8 +107,11 @@ func TestSetLanguage(t *testing.T) {
 	if CurrentLanguage() != "nb" {
 		t.Error("standard skal være norsk")
 	}
-	SetLanguage("de")
-	if T("btn.clear") != "Liste leeren" {
+	if SetLanguage("de") {
+		t.Error("tysk finnes ikke lenger og skal avvises")
+	}
+	SetLanguage("en")
+	if T("btn.clear") != "Clear list" {
 		t.Errorf("fikk %q", T("btn.clear"))
 	}
 }
@@ -191,17 +189,7 @@ func TestFlags(t *testing.T) {
 		want uint32
 	}{
 		{"nb", 0.1, 0.1, 0xBA0C2F}, {"nb", 0.36, 0.5, 0x00205B}, // rød bakgrunn, blått kors
-		{"sv", 0.1, 0.1, 0x006AA7}, {"sv", 0.375, 0.9, 0xFECC02},
-		{"de", 0.5, 0.1, 0x000000}, {"de", 0.5, 0.5, 0xDD0000}, {"de", 0.5, 0.9, 0xFFCE00},
-		{"fr", 0.1, 0.5, 0x0055A4}, {"fr", 0.9, 0.5, 0xEF4135},
-		{"uk", 0.5, 0.2, 0x0057B7}, {"uk", 0.5, 0.8, 0xFFD700},
 		{"en", 0.5, 0.5, 0xC8102E}, {"en", 0.25, 0.05, 0x012169},
-		{"zh", 0.9, 0.9, 0xEE1C25}, {"zh", 0.167, 0.25, 0xFFDE00}, // rød, stor gul stjerne
-		{"pt", 0.05, 0.05, 0x009739}, {"pt", 0.5, 0.5, 0x002776}, {"pt", 0.2, 0.5, 0xFEDF00}, // Brasil
-		{"ru", 0.5, 0.1, 0xFFFFFF}, {"ru", 0.5, 0.5, 0x0039A6}, {"ru", 0.5, 0.9, 0xD52B1E},
-		{"tr", 0.1, 0.1, 0xE30A17}, {"tr", 0.583, 0.5, 0xFFFFFF}, // rødt, hvit stjerne
-		{"ja", 0.5, 0.5, 0xBC002D}, {"ja", 0.05, 0.05, 0xFFFFFF},
-		{"ko", 0.5, 0.3, 0xCD2E3A}, {"ko", 0.5, 0.7, 0x0047A0}, {"ko", 0.05, 0.5, 0xFFFFFF},
 	}
 	for _, ch := range checks {
 		if got := at(ch.code, ch.x, ch.y); got != hx(ch.want) {

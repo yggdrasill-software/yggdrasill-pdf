@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/jpeg"
 	"io"
+	"math"
 	"os"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
@@ -14,15 +15,41 @@ import (
 	"golang.org/x/image/draw"
 )
 
-// Innstillinger for komprimering. Bilder større enn maxSide piksler (lengste side)
-// skaleres ned, og alle store bilder lagres på nytt som JPEG med denne kvaliteten.
-// 1600 piksler tilsvarer omtrent 190 dpi over bredden av et A4-ark: skarpt på skjerm og
-// godt nok for vanlig utskrift.
+// Innstillinger for komprimering. Bilder skaleres ned så et bilde som dekker hele
+// siden får ca. targetDPI (Tor valgte 150 dpi 2026-12-02: formålet er mindre fil).
+// Grensen regnes fra den største siden i dokumentet (funn P4): A4 gir 1754 piksler
+// på lengste side. Alle store bilder lagres på nytt som JPEG med denne kvaliteten.
 const (
-	maxSide     = 1600
-	jpegQuality = 65
-	minImgBytes = 20 * 1024 // småbilder (logoer o.l.) er ikke verdt å røre
+	targetDPI      = 150
+	defaultMaxSide = 1754 // A4 (842 pt) ved 150 dpi, brukes hvis sidestørrelsen mangler
+	minMaxSide     = 1000 // også bitte små sider beholder lesbare bilder
+	maxMaxSide     = 6000 // plakater o.l.
+	jpegQuality    = 65
+	minImgBytes    = 20 * 1024 // småbilder (logoer o.l.) er ikke verdt å røre
 )
+
+// maxSideFor gir største tillatte bildeside i piksler for en side med lengste
+// side longestPt punkter (1/72 tomme).
+func maxSideFor(longestPt float64) int {
+	if longestPt <= 0 {
+		return defaultMaxSide
+	}
+	px := int(math.Round(longestPt / 72 * targetDPI))
+	return min(max(px, minMaxSide), maxMaxSide)
+}
+
+// docMaxSide: grensen for dokumentet, ut fra den største siden.
+func docMaxSide(ctx *model.Context) int {
+	dims, err := ctx.XRefTable.PageDims(bg)
+	if err != nil || len(dims) == 0 {
+		return defaultMaxSide
+	}
+	longest := 0.0
+	for _, d := range dims {
+		longest = max(longest, d.Width, d.Height)
+	}
+	return maxSideFor(longest)
+}
 
 // CompressResult forteller hvor mye fila krympet.
 type CompressResult struct {
@@ -80,6 +107,7 @@ func recompressImages(ctx *model.Context) int {
 		}
 	}
 	n := 0
+	maxSide := docMaxSide(ctx)
 	for nr, e := range ctx.XRefTable.Table {
 		if e == nil || e.Free || e.Object == nil || masks[nr] {
 			continue
@@ -88,7 +116,7 @@ func recompressImages(ctx *model.Context) int {
 		if !ok || !sd.Image() || len(sd.Raw) < minImgBytes {
 			continue
 		}
-		if nsd, ok := recompressImage(ctx, sd); ok {
+		if nsd, ok := recompressImage(ctx, sd, maxSide); ok {
 			e.Object = nsd
 			n++
 		}
@@ -96,7 +124,7 @@ func recompressImages(ctx *model.Context) int {
 	return n
 }
 
-func recompressImage(ctx *model.Context, sd types.StreamDict) (types.StreamDict, bool) {
+func recompressImage(ctx *model.Context, sd types.StreamDict, maxSide int) (types.StreamDict, bool) {
 	// Hold oss unna alt som er spesielt: masker, dekode-tabeller, uvanlige fargerom.
 	if b := sd.BooleanEntry("ImageMask"); b != nil && *b {
 		return sd, false

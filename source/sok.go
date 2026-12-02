@@ -14,12 +14,9 @@ func MatchFilter(filter string, fields ...string) bool {
 	return true
 }
 
-// Plassholderteksten i søkefeltet, på alle 18 språk.
+// Plassholderteksten i søkefeltet, på norsk og engelsk.
 var searchCueTexts = map[string]string{
-	"nb": "Søk …", "en": "Search …", "sv": "Sök …", "da": "Søg …", "fi": "Hae …", "de": "Suchen …",
-	"fr": "Rechercher …", "es": "Buscar …", "pt": "Pesquisar …", "it": "Cerca …", "nl": "Zoeken …", "pl": "Szukaj …",
-	"tr": "Ara …", "uk": "Пошук …", "ru": "Поиск …", "zh": "搜索 …", "ja": "検索 …", "ko": "검색 …",
-}
+	"nb": "Søk …", "en": "Search …"}
 
 func init() {
 	for i := range languages {

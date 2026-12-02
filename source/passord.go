@@ -121,8 +121,18 @@ func EncryptPDF(in, out, pw string) (err error) {
 	if err != nil {
 		return err
 	}
+	// Kopien merkes som PDF 2.0. Bare da skriver pdfcpu den nye AES-256-varianten
+	// (R6, ISO 32000-2) med sterk passordsjekk; ellers blir det den utgåtte
+	// Acrobat 9-varianten (R5), som er svak mot gjetting (funn P1, 2026-12-02).
 	conf := model.NewAESConfiguration(pw, pw, 256)
-	return writeAtomic(out, func(w io.Writer) error { return api.Encrypt(bg, r, w, conf) })
+	conf.Cmd = model.ENCRYPT
+	ctx, err := api.ReadValidateAndOptimize(bg, r, conf, nil)
+	if err != nil {
+		return err
+	}
+	v20 := model.V20
+	ctx.XRefTable.RootVersion = &v20
+	return writeAtomic(out, func(w io.Writer) error { return api.WriteContext(bg, ctx, w) })
 }
 
 // DecryptPDF lager out som en kopi av in uten passord. Brukeren må ha låst opp fila

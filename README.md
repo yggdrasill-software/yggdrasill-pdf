@@ -38,7 +38,8 @@ One file, no installation: `YggdrasillPDF.exe`.
 - The original file is never changed
 - A welcome window the first time: language, dark mode, make it your default PDF program, Start menu and desktop shortcuts
 - **What's new** shows the whole change log, and you can **go back to an earlier version** from the update window if a new one causes problems
-- 18 languages and light/dark mode
+- **Password**: set or remove a password on a copy (AES-256, the modern PDF 2.0 variant)
+- English and Norwegian, light/dark mode
 
 ## Download
 
@@ -57,11 +58,12 @@ The program is not digitally signed, so Windows SmartScreen may say
 
 ## Languages and appearance
 
-English, Norwegian, Swedish, Danish, Finnish, German, French, Spanish, Portuguese (Brazil),
-Italian, Dutch, Polish, Ukrainian, Chinese (Simplified), Turkish, Russian, Japanese and Korean.
-The program starts in English. Pick your language from the list at the top of the window
-(each language has its own flag). Switch between light and dark mode with one click.
+The program is available in **English** and **Norwegian**. It starts in English; pick your
+language from the list at the top of the window. Switch between light and dark mode with one click.
 Your choices are remembered.
+
+Would you like another language? Tell us with **✉ Feedback** in the program. We read and consider
+every language request, and add languages when people ask for them.
 
 ## Updates
 
@@ -95,27 +97,28 @@ We prefer to be open about what the program can't do (yet):
 
 - **Windows SmartScreen warning.** The program is not digitally signed, so Windows may say
   "Windows protected your PC" the first time. Click **More info → Run anyway**.
-  We are looking into code signing, which would remove the warning.
 - **The reader can't fill in forms.** It uses the PDF engine built into Windows, which doesn't support this.
 - **Scanned pages can't be searched.** Text search only finds real text; a scanned page is just a picture.
 - **No print preview.** Windows' classic print window doesn't offer one for desktop programs.
   Pages are printed as they look in the reader.
 - **Only JPG and PNG** can be turned into PDF.
 
-Found a bug? Use **✉ Feedback** in the program or open an issue here. Small fixes are released as
-patches (for example 1.9.1), and you can update from inside the program.
+- **Very large password-protected PDFs** (hundreds of MB) need a lot of memory, because they are
+  decrypted in memory, never on disk.
 
-- **Very large password-protected PDFs** (hundreds of MB) need a lot of memory in the tools (merge, split …), because they are decrypted in memory, never on disk. The reader opens them without that.
+Found a bug? Use **✉ Feedback** in the program or open an issue here. Small fixes are released as
+patches (for example 1.10.2), and you can update from inside the program.
+Security problems: see [SECURITY.md](SECURITY.md).
 
 ## Plans
 
-Yggdrasill PDF is made by one independent developer, so we keep the plans modest and don't promise
-dates. Things we are considering:
+Yggdrasill PDF is made by one independent developer, mainly for everyday use by the developer,
+friends and family. We keep the plans modest and don't promise dates:
 
-- Fixing bugs reported by users (always first).
-- More image formats (such as HEIC from iPhone).
-- Code signing, so Windows stops warning.
-- Possibly EPUB books in the reader.
+- Fixing bugs reported by users always comes first.
+- Right now we are using the program ourselves for a while, without new features, and then making
+  the windows simpler.
+- After that, one new thing at a time. First in line: more image formats (such as HEIC from iPhone).
 
 What actually gets done depends on feedback and on what can be done well while keeping the program
 small, simple and private.
@@ -126,12 +129,23 @@ The source code is in the [`source`](source) folder. It is written in Go and tal
 the Windows API (no GUI libraries). PDF work is done with [pdfcpu](https://github.com/pdfcpu/pdfcpu)
 (Apache 2.0), and pages in the reader are drawn by the PDF engine built into Windows.
 
-To build it yourself, install [Go](https://go.dev/dl/) 1.27 or newer and run this in the `source` folder:
+### Build it yourself, and check that the download is the same
+
+`YggdrasillPDF.exe` can be rebuilt **bit for bit** from the source code. Install exactly
+[Go 1.27.4](https://go.dev/dl/) and run this in the `source` folder:
 
 ```
 go test .
-go build -trimpath -ldflags "-H windowsgui -s -w" -o YggdrasillPDF.exe .
+go build -trimpath -buildvcs=false -ldflags "-H windowsgui -s -w" -o YggdrasillPDF.exe .
+certutil -hashfile YggdrasillPDF.exe SHA256
 ```
+
+The SHA-256 is the same as the one in the release notes of that version. That way anyone can
+check that the program you download is exactly what the source code says. (A newer Go version
+also works, but gives a slightly different file.)
+
+The program texts are written in Norwegian and translated to English with help from AI.
+Corrections are welcome.
 
 Yggdrasill PDF is released under the [MIT License](LICENSE).
 

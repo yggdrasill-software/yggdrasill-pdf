@@ -15,6 +15,7 @@ import (
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
+	"golang.org/x/text/unicode/norm"
 )
 
 // NormRect er et område på siden slik den vises, målt fra 0 til 1
@@ -213,14 +214,27 @@ func normText(rs []rune) (out []rune, idx []int) {
 				continue
 			}
 		}
-		r = foldRune(r)
-		if r == ' ' && (len(out) == 0 || out[len(out)-1] == ' ') {
-			continue
+		// NFKC tegn for tegn (funn P2): f.eks. Kangxi-tegnet «⽇» (U+2F47), som
+		// Chrome og Edge kan legge i PDF-er, blir det vanlige «日», og «ﬁ» blir «fi».
+		// Ett tegn om gangen, så markeringen fortsatt peker på riktig sted.
+		for _, n := range nfkcRune(r) {
+			n = foldRune(n)
+			if n == ' ' && (len(out) == 0 || out[len(out)-1] == ' ') {
+				continue
+			}
+			out = append(out, n)
+			idx = append(idx, i)
 		}
-		out = append(out, r)
-		idx = append(idx, i)
 	}
 	return out, idx
+}
+
+// nfkcRune gir NFKC-formen av ett tegn (vanlige ASCII-tegn går rett gjennom).
+func nfkcRune(r rune) []rune {
+	if r < 0x80 {
+		return []rune{r}
+	}
+	return []rune(norm.NFKC.String(string(r)))
 }
 
 func foldRune(r rune) rune {

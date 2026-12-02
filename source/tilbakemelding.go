@@ -17,11 +17,11 @@ import (
 )
 
 // AppVersion er versjonen som sendes med (og står i winres/winres.json).
-const AppVersion = "1.10.1"
+const AppVersion = "1.10.2"
 
 // ReleaseDate er datoen denne versjonen ble laget (ÅÅÅÅ-MM-DD). Oppdateres sammen
 // med AppVersion. Vises i Om-vinduet, skrevet på brukerens språk.
-const ReleaseDate = "2026-12-01"
+const ReleaseDate = "2026-12-02"
 
 // FormatDate skriver en dato (ÅÅÅÅ-MM-DD) slik den skrives på valgt språk,
 // f.eks. «1. desember 2026» eller «December 1, 2026».

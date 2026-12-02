@@ -75,9 +75,6 @@ func distLine(u, v, x1, y1, x2, y2 float64) float64 {
 
 var flags = map[string]flagFunc{
 	"nb": nordic(22, 16, 8, 8, 2, 1, hx(0xBA0C2F), hx(0xFFFFFF), hx(0x00205B)),
-	"sv": nordic(16, 10, 6, 5, 1, 0, hx(0x006AA7), hx(0xFECC02), rgb{}),
-	"da": nordic(37, 28, 14, 14, 2, 0, hx(0xC8102E), hx(0xFFFFFF), rgb{}),
-	"fi": nordic(18, 11, 6.5, 5.5, 1.5, 0, hx(0xFFFFFF), hx(0x002F6C), rgb{}),
 	"en": func(x, y float64) rgb { // Storbritannia
 		u, v := x*60, y*30
 		red, white := hx(0xC8102E), hx(0xFFFFFF)
@@ -95,83 +92,6 @@ var flags = map[string]flagFunc{
 			return white
 		}
 		return hx(0x012169)
-	},
-	"de": horizontal(hx(0x000000), hx(0xDD0000), hx(0xFFCE00)),
-	"fr": vertical(hx(0x0055A4), hx(0xFFFFFF), hx(0xEF4135)),
-	"it": vertical(hx(0x009246), hx(0xFFFFFF), hx(0xCE2B37)),
-	"nl": horizontal(hx(0xAE1C28), hx(0xFFFFFF), hx(0x21468B)),
-	"pl": horizontal(hx(0xFFFFFF), hx(0xDC143C)),
-	"uk": horizontal(hx(0x0057B7), hx(0xFFD700)),
-	"es": func(x, y float64) rgb {
-		if y > 0.25 && y < 0.75 {
-			return hx(0xF1BF00)
-		}
-		return hx(0xAA151B)
-	},
-	"pt": func(x, y float64) rgb { // Brasil (portugisisk som i Brasil, samme som Yggdrasill Zip)
-		u, v := x*10, y*7
-		if math.Hypot(u-5, v-3.5) < 1.75 {
-			return hx(0x002776) // blå kule
-		}
-		if math.Abs(u-5)/4.15+math.Abs(v-3.5)/2.8 <= 1 {
-			return hx(0xFEDF00) // gul rombe
-		}
-		return hx(0x009739)
-	},
-	"zh": func(x, y float64) rgb {
-		u, v := x*30, y*20
-		yellow := hx(0xFFDE00)
-		if star(u, v, 5, 5, 3.2) {
-			return yellow
-		}
-		for _, p := range [][2]float64{{10, 2}, {12, 4}, {12, 7}, {10, 9}} {
-			if star(u, v, p[0], p[1], 1.2) {
-				return yellow
-			}
-		}
-		return hx(0xEE1C25)
-	},
-	"ru": horizontal(hx(0xFFFFFF), hx(0x0039A6), hx(0xD52B1E)),
-	"tr": func(x, y float64) rgb { // Tyrkia: hvit halvmåne og stjerne på rødt
-		u, v := x*30, y*20
-		white := hx(0xFFFFFF)
-		if math.Hypot(u-11.25, v-10) < 5 && math.Hypot(u-12.5, v-10) >= 4 {
-			return white
-		}
-		if star(u, v, 17.5, 10, 2.5) {
-			return white
-		}
-		return hx(0xE30A17)
-	},
-	"ja": func(x, y float64) rgb { // Japan: rød sirkel på hvitt
-		if math.Hypot(x*3-1.5, y*2-1) < 0.6 {
-			return hx(0xBC002D)
-		}
-		return hx(0xFFFFFF)
-	},
-	"ko": func(x, y float64) rgb { // Sør-Korea, forenklet: taegeuk og fire svarte streker
-		u, v := x*3, y*2
-		d := math.Hypot(u-1.5, v-1)
-		if d < 0.5 {
-			// Rød øverst, blå nederst, med S-kurve i midten.
-			du, dv := u-1.5, v-1
-			red := dv < 0
-			if math.Hypot(du+0.25, dv) < 0.25 {
-				red = true
-			} else if math.Hypot(du-0.25, dv) < 0.25 {
-				red = false
-			}
-			if red {
-				return hx(0xCD2E3A)
-			}
-			return hx(0x0047A0)
-		}
-		for _, c := range [][2]float64{{0.5, 0.45}, {2.5, 0.45}, {0.5, 1.55}, {2.5, 1.55}} {
-			if math.Abs(u-c[0]) < 0.28 && math.Abs(v-c[1]) < 0.18 {
-				return hx(0x000000)
-			}
-		}
-		return hx(0xFFFFFF)
 	},
 }
 

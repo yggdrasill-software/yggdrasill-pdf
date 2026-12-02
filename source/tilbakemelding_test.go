@@ -75,8 +75,8 @@ func TestFeedbackFormURL(t *testing.T) {
 
 func TestProgramInfo(t *testing.T) {
 	defer SetLanguage("nb")
-	SetLanguage("de")
-	if got := ProgramInfo("10.0.26100"); got != "Yggdrasill PDF "+AppVersion+" · Windows 10.0.26100 · Deutsch (de)" {
+	SetLanguage("en")
+	if got := ProgramInfo("10.0.26100"); got != "Yggdrasill PDF "+AppVersion+" · Windows 10.0.26100 · English (en)" {
 		t.Errorf("fikk %q", got)
 	}
 }

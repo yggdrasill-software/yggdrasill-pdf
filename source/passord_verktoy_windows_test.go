@@ -24,6 +24,14 @@ func TestSetAndRemovePassword(t *testing.T) {
 	if !NeedsPassword(locked) || !CheckPassword(locked, "nytt-passord") || CheckPassword(locked, "feil") {
 		t.Fatal("kopien har ikke riktig passord")
 	}
+	// P1: den nye AES-256-varianten (R6), merket som PDF 2.0.
+	raw, _ := os.ReadFile(locked)
+	if !bytes.HasPrefix(raw, []byte("%PDF-2.0")) {
+		t.Errorf("kopien er ikke merket PDF 2.0: %q", raw[:8])
+	}
+	if !bytes.Contains(raw, []byte("/R 6")) {
+		t.Error("kopien bruker ikke AES-256 R6")
+	}
 	SetPassword(locked, "nytt-passord")
 	defer SetPassword(locked, "")
 	open := filepath.Join(dir, "open.pdf")

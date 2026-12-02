@@ -15,6 +15,9 @@ func TestNormText(t *testing.T) {
 		"ÆØÅ  æøå":       "æøå æøå",
 		"it’s “ok”":      "it's \"ok\"",
 		"myk­bindestrek": "mykbindestrek",
+		"⽇本語":            "日本語", // P2: Kangxi-tegn fra Chrome/Edge-PDF-er
+		"ﬁnne":           "finne",
+		"ＡＢＣ":            "abc",
 	}
 	for in, want := range cases {
 		rs, idx := normText([]rune(in))
@@ -27,6 +30,10 @@ func TestNormText(t *testing.T) {
 	}
 	if q := normQuery("  Hei  DU "); q != "hei du" {
 		t.Errorf("normQuery = %q", q)
+	}
+	// Markeringen: «ﬁ» blir to tegn som begge peker på samme originaltegn.
+	if _, idx := normText([]rune("aﬁb")); len(idx) != 4 || idx[1] != 1 || idx[2] != 1 || idx[3] != 2 {
+		t.Errorf("idx etter ligatur: %v", idx)
 	}
 }
 

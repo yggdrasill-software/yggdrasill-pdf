@@ -361,8 +361,8 @@ func settingsProc(h windows.HWND, msg uint32, wp, lp uintptr) uintptr {
 // ---------- Flagg i språkvalget ----------
 
 var (
-	flagUser32         = syscall.NewLazyDLL("user32.dll")
-	flagGdi32          = syscall.NewLazyDLL("gdi32.dll")
+	flagUser32         = windows.NewLazySystemDLL("user32.dll")
+	flagGdi32          = windows.NewLazySystemDLL("gdi32.dll")
 	pSetMenuItemInfoW  = flagUser32.NewProc("SetMenuItemInfoW")
 	pCreateDIBSectionF = flagGdi32.NewProc("CreateDIBSection")
 	flagBitmaps        = map[string]uintptr{}
